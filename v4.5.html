@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viglacera - Quản Lý Tiêu Hao Nước V4.5</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-[9999] px-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 border border-slate-200">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold text-blue-900 tracking-wider">VIGLACERA THĂNG LONG</h1>
+                <p class="text-xs text-gray-500 mt-1">Hệ thống quản lý v4.5 (Nhập sản lượng trực tiếp - Giao khoán tháng)</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Tài khoản bộ phận / Admin</label>
+                    <select id="login-username" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium">
+                        <option value="ADMIN">🔑 ADMIN (Toàn quyền)</option>
+                        <option value="CĐ khí than">👤 CĐ khí than</option>
+                        <option value="CĐ phối liệu xương 1">👤 CĐ phối liệu xương 1</option>
+                        <option value="Lò nung DC 1">👤 Lò nung DC 1</option>
+                        <option value="Lò nung 2 tầng">👤 Lò nung 2 tầng</option>
+                        <option value="Cơ lý 1">👤 Cơ lý 1</option>
+                        <option value="CĐ phối liệu xương 2">👤 CĐ phối liệu xương 2</option>
+                        <option value="Dây chuyền men 2">👤 Dây chuyền men 2</option>
+                        <option value="Tổ nghiền men">👤 Tổ nghiền men</option>
+                        <option value="CĐ mài đóng hộp">👤 CĐ mài đóng hộp</option>
+                        <option value="Bộ phận 10">👤 Bộ phận phụ trợ 10</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Mật khẩu truy cập</label>
+                    <input type="password" id="login-password" required placeholder="••••••" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <p class="text-[10px] text-gray-400 mt-1">Mật khẩu mặc định chạy thử ban đầu là: 123456</p>
+                </div>
+                <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-medium py-2.5 rounded-lg text-sm shadow transition cursor-pointer">
+                    Đăng nhập hệ thống
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden flex flex-col min-h-screen">
+        
+        <header class="bg-blue-900 text-white shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <span class="font-bold text-lg tracking-wider">VIGLACERA</span>
+                    <span class="text-[10px] bg-red-600 px-1.5 py-0.5 rounded font-mono">V4.5 LIVE</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <span class="text-[11px] block text-blue-300">Xin chào,</span>
+                        <span id="user-display" class="text-sm font-bold text-yellow-300">ADMIN</span>
+                    </div>
+                    <button onclick="handleLogout()" class="bg-blue-800 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer">
+                        ↩️ Đăng xuất
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-blue-950 border-t border-blue-900">
+                <div class="max-w-7xl mx-auto px-4 flex space-x-2 text-sm" id="tab-menu-container">
+                    <button onclick="switchTab('input-tab')" id="nav-input-tab" class="px-4 py-2.5 font-medium border-b-2 border-yellow-400 text-yellow-400 cursor-pointer">
+                        📝 Nhập số liệu
+                    </button>
+                    <button onclick="switchTab('report-tab')" id="nav-report-tab" class="px-4 py-2.5 font-medium text-blue-200 hover:text-white cursor-pointer">
+                        📊 Báo cáo & Biểu đồ
+                    </button>
+                    <button onclick="switchTab('admin-tab')" id="nav-admin-tab" class="px-4 py-2.5 font-medium text-blue-200 hover:text-white hidden cursor-pointer">
+                        ⚙️ Cấu hình Giao khoán & Bảo mật (Admin Only)
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6">
+            
+            <div class="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex justify-between items-center text-xs text-emerald-800">
+                <div class="flex items-center space-x-2">
+                    <span>📁</span>
+                    <span><strong>Thư mục lưu trữ đám mây (Google Drive Link):</strong> <a href="https://drive.google.com/drive/folders/1TVcej0MxrKHWD7yHJKocWQqNSCKENcp5?usp=sharing" target="_blank" class="text-blue-700 underline font-mono hover:text-blue-900">Mở thư mục Cloud Storage</a></span>
+                </div>
+                <span class="bg-emerald-200 text-emerald-900 font-mono text-[9px] px-1.5 py-0.5 rounded">CONNECTED</span>
+            </div>
+
+            <section id="input-tab" class="tab-content block">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                        <h2 class="text-sm font-bold text-gray-700">Ghi nhận lượng nước sử dụng định kỳ</h2>
+                        <span class="text-xs text-red-600 font-medium">⚠️ Hạn nhập trước 09:00 sáng hàng ngày</span>
+                    </div>
+                    
+                    <form onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Ngày vận hành <span class="text-red-500">*</span></label>
+                                <input type="date" id="production-date" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Thời gian chốt số liệu <span class="text-red-500">*</span></label>
+                                <input type="datetime-local" id="check-time" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Nhân viên ghi nhận <span class="text-red-500">*</span></label>
+                                <input type="text" id="checker" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Hộ / Bộ phận sử dụng nước <span class="text-red-500">*</span></label>
+                                <select id="department-select" onchange="syncBranchLogic(this.value)" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none bg-yellow-50 font-bold text-slate-700">
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Nhánh hệ thống cấp nước phân phối</label>
+                                <input type="text" id="branch-display" readonly class="w-full rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-600 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <div>
+                                <label class="block text-xs font-bold text-blue-900 mb-1">Số lượng nước sử dụng (m³) <span class="text-red-500">*</span></label>
+                                <input type="number" id="water-usage" step="0.01" required min="0" placeholder="Nhập lượng dùng thực tế" class="w-full rounded-lg border-2 border-blue-400 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold text-blue-700 placeholder:font-normal placeholder:text-gray-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Chỉ số đồng hồ mới (m³) <span class="text-gray-400">(Tham khảo)</span></label>
+                                <input type="number" id="meter-index" step="0.01" min="0" placeholder="Không bắt buộc - để đối chiếu" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú nhanh</label>
+                                <input type="text" id="notes" placeholder="Tình trạng rò rỉ, bảo trì..." class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="bg-blue-800 hover:bg-blue-900 text-white font-medium px-6 py-2 rounded-md text-sm transition cursor-pointer">
+                                💾 Lưu và Gửi đồng bộ Drive
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="report-tab" class="tab-content hidden space-y-4">
+                
+                <div id="deadline-alert-zone" class="hidden bg-red-100 border-l-4 border-red-600 text-red-900 p-4 rounded-r-xl shadow-sm text-xs space-y-1">
+                    <p class="font-bold flex items-center text-sm text-red-700">
+                        <span class="mr-1.5">⏰</span> CẢNH BÁO HẠN ĐỊNH VẬN HÀNH (SAU 09:00 SÁNG)
+                    </p>
+                    <p id="missing-departments-list"></p>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Từ ngày</label>
+                        <input type="date" id="filter-start-date" onchange="applyFilters()" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Đến ngày</label>
+                        <input type="date" id="filter-end-date" onchange="applyFilters()" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Nhánh nguồn nước cấp</label>
+                        <select id="filter-branch" onchange="applyFilters()" class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm">
+                            <option value="ALL">-- Tất cả các nhánh --</option>
+                            <option value="Nước mặt khai thác">Nước mặt khai thác</option>
+                            <option value="Nước cấp cho PXSX 1">Nước cấp cho PXSX 1</option>
+                            <option value="Nước cấp cho PXSX 2">Nước cấp cho PXSX 2</option>
+                            <option value="Quản lý bởi Admin">Quản lý bởi Admin</option>
+                            <option value="Khác">Hộ phụ trợ khác</option>
+                        </select>
+                    </div>
+                    <button onclick="exportCSV()" class="w-full bg-green-700 hover:bg-green-800 text-white text-xs font-medium py-2 px-3 rounded-lg transition shadow-sm cursor-pointer">
+                        🟢 Xuất Dữ Liệu CSV
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="text-xs font-bold text-gray-700 mb-3 uppercase tracking-wider">📈 Tiến trình tiêu hao nước theo chuỗi ngày</h3>
+                        <div class="h-56"><canvas id="chart-date"></canvas></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <h3 class="text-xs font-bold text-gray-700 mb-3 uppercase tracking-wider">📊 Lượng nước sử dụng thực tế so với Định mức Giao khoán</h3>
+                        <div class="h-56"><canvas id="chart-dept"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 bg-gray-50 border-b border-gray-200 flex justify-between items-center">
+                        <h3 class="text-xs font-bold text-gray-700 uppercase">📋 Bảng thống kê chi tiết</h3>
+                        <span id="total-summary" class="text-xs font-bold text-blue-800 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">Tổng thực tế: 0 m³</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
+                                    <th class="p-3">Ngày</th>
+                                    <th class="p-3">Hộ / Bộ phận</th>
+                                    <th class="p-3">Nhánh hệ thống</th>
+                                    <th class="p-3 text-right bg-blue-50 text-blue-900">Thực dùng (m³)</th>
+                                    <th class="p-3 text-right text-red-700">Giao khoán tháng</th>
+                                    <th class="p-3 text-right text-gray-500">Chỉ số ĐH (Tham khảo)</th>
+                                    <th class="p-3 font-medium">Người ghi</th>
+                                    <th class="p-3">Ghi chú</th>
+                                    <th class="p-3 text-center">Xóa</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="admin-tab" class="tab-content hidden space-y-6">
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 bg-yellow-50 border-b border-yellow-200 flex justify-between items-center">
+                        <h2 class="text-sm font-bold text-amber-900 uppercase tracking-wider">📋 Ô NHẬP & ĐIỀU CHỈNH SỐ GIAO KHOÁN ĐỊNH MỨC THEO THÁNG</h2>
+                        <span class="text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-medium">ADMIN CONTROL</span>
+                    </div>
+                    <div class="p-6">
+                        <form onsubmit="handleUpdateQuota(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Áp dụng cho Tháng/Năm</label>
+                                <input type="month" id="quota-month-input" required class="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs focus:outline-none font-bold text-slate-700">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Chọn Hộ sử dụng</label>
+                                <select id="quota-target-dept" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium focus:outline-none">
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Sản lượng giao khoán (m³)</label>
+                                <input type="number" id="quota-value-input" required min="0" step="0.1" placeholder="Ví dụ: 150" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs focus:outline-none font-bold text-red-600">
+                            </div>
+                            <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded shadow transition cursor-pointer h-[34px]">
+                                ⚙️ Áp dụng giao khoán tháng
+                            </button>
+                        </form>
+
+                        <div class="border border-gray-200 rounded-lg overflow-hidden">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-gray-100 text-gray-600 font-semibold">
+                                    <tr>
+                                        <th class="p-3">Tháng áp dụng</th>
+                                        <th class="p-3">Tên Hộ bộ phận sử dụng nước</th>
+                                        <th class="p-3 text-right">Sản lượng giao khoán định mức định biên</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-quota-table-body" class="divide-y divide-gray-100 text-gray-700 font-medium">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-4 bg-gray-50 border-b border-gray-200">
+                        <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">⚙️ Quản lý bảo mật tài khoản hệ thống</h2>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                        
+                        <div class="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h3 class="text-xs font-bold text-blue-900 uppercase">Thay đổi thông tin mật khẩu truy cập</h3>
+                            <form onsubmit="handleChangePassword(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs text-gray-500 mb-1">Chọn tài khoản cần đổi mật khẩu</label>
+                                    <select id="pwd-target-user" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium focus:outline-none">
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-500 mb-1">Mật khẩu bảo mật mới</label>
+                                    <input type="password" id="pwd-new-input" required placeholder="Nhập chuỗi bảo mật mới" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs focus:outline-none">
+                                </div>
+                                <button type="submit" class="bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold px-4 py-2 rounded shadow transition cursor-pointer">
+                                    Xác nhận cập nhật mật khẩu
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="space-y-3">
+                            <h3 class="text-xs font-bold text-slate-700 uppercase">Bảng danh sách mật khẩu hiện hành</h3>
+                            <div class="border border-gray-200 rounded-lg overflow-hidden max-h-[300px] overflow-y-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-gray-100 text-gray-600 font-semibold sticky top-0">
+                                        <tr>
+                                            <th class="p-2">Tên bộ phận</th>
+                                            <th class="p-2">Mật khẩu lưu trữ hiện hành</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-accounts-table-body" class="divide-y divide-gray-100 text-gray-600 font-mono">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-slate-900 text-slate-400 text-[11px] py-4 border-t border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-2">
+                <div>&copy; 2026 VIGLACERA Thăng Long.</div>
+                <div class="flex space-x-4">
+                    <span>Đồng bộ Drive: <span class="text-green-400">● Trực tuyến liên tục</span></span>
+                    <span>Phương thức nhập: <span class="text-blue-400">Sản lượng trực tiếp</span></span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Phân nhánh hộ cấp nước phân phối
+        const MASTER_CONFIG = {
+            "Nước mặt khai thác": { branch: "Nước mặt khai thác", isCore: true },
+            "Nước cấp cho PXSX 1": { branch: "Quản lý bởi Admin", isCore: true },
+            "Nước cấp cho PXSX 2": { branch: "Quản lý bởi Admin", isCore: true },
+            "Sục rửa": { branch: "Quản lý bởi Admin", isCore: true },
+            "CĐ khí than": { branch: "Nước cấp cho PXSX 1", isCore: false },
+            "CĐ phối liệu xương 1": { branch: "Nước cấp cho PXSX 1", isCore: false },
+            "Lò nung DC 1": { branch: "Nước cấp cho PXSX 1", isCore: false },
+            "Lò nung 2 tầng": { branch: "Nước cấp cho PXSX 1", isCore: false },
+            "Cơ lý 1": { branch: "Nước cấp cho PXSX 1", isCore: false },
+            "CĐ phối liệu xương 2": { branch: "Nước cấp cho PXSX 2", isCore: false },
+            "Dây chuyền men 2": { branch: "Nước cấp cho PXSX 2", isCore: false },
+            "Tổ nghiền men": { branch: "Nước cấp cho PXSX 2", isCore: false },
+            "CĐ mài đóng hộp": { branch: "Khác", isCore: false },
+            "Bộ phận 10": { branch: "Khác", isCore: false }
+        };
+
+        // Cơ sở dữ liệu lưu trữ Giao khoán theo Tháng ("YYYY-MM_TênBộPhận")
+        let quotaDatabase = {
+            "2026-06_Nước mặt khai thác": 600, "2026-06_Nước cấp cho PXSX 1": 400, "2026-06_Nước cấp cho PXSX 2": 300, "2026-06_Sục rửa": 50,
+            "2026-06_CĐ khí than": 40, "2026-06_CĐ phối liệu xương 1": 85, "2026-06_Lò nung DC 1": 55, "2026-06_Lò nung 2 tầng": 65, "2026-06_Cơ lý 1": 15,
+            "2026-06_CĐ phối liệu xương 2": 95, "2026-06_Dây chuyền men 2": 75, "2026-06_Tổ nghiền men": 45, "2026-06_CĐ mài đóng hộp": 25, "2026-06_Bộ phận 10": 25
+        };
+
+        const CONTROLLING_DEPARTMENTS = [
+            "CĐ khí than", "CĐ phối liệu xương 1", "Lò nung DC 1", "Lò nung 2 tầng", "Cơ lý 1",
+            "CĐ phối liệu xương 2", "Dây chuyền men 2", "Tổ nghiền men", "CĐ mài đóng hộp", "Bộ phận 10"
+        ];
+
+        let userDatabase = {
+            "ADMIN": "123456", "CĐ khí than": "123456", "CĐ phối liệu xương 1": "123456",
+            "Lò nung DC 1": "123456", "Lò nung 2 tầng": "123456", "Cơ lý 1": "123456",
+            "CĐ phối liệu xương 2": "123456", "Dây chuyền men 2": "123456", "Tổ nghiền men": "123456",
+            "CĐ mài đóng hộp": "123456", "Bộ phận 10": "123456"
+        };
+
+        let activeUser = null;
+
+        // Nhật ký chạy thử ban đầu tháng 06/2026
+        let globalLogs = [
+            { id: 201, date: "2026-06-15", dept: "Nước mặt khai thác", branch: "Nước mặt khai thác", usage: 550, index: 6100, checker: "Admin_Test", checkTime: "2026-06-15T07:15", notes: "Khai thác ổn định" },
+            { id: 202, date: "2026-06-15", dept: "CĐ khí than", branch: "Nước cấp cho PXSX 1", usage: 45, index: 145, checker: "NV_Khithan", checkTime: "2026-06-15T08:00", notes: "" },
+            { id: 203, date: "2026-06-15", dept: "CĐ mài đóng hộp", branch: "Khác", usage: 20, index: 95, checker: "NV_MaiDongHop", checkTime: "2026-06-15T08:30", notes: "" }
+        ];
+
+        let chartObjDate, chartObjDept;
+
+        // ĐĂNG NHẬP HỆ THỐNG
+        function handleLogin(e) {
+            if(e) e.preventDefault();
+            const user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-password').value;
+
+            if (userDatabase[user] && userDatabase[user] === pass) {
+                activeUser = user;
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                document.getElementById('user-display').innerText = activeUser;
+                
+                initFormLayoutOnRole();
+                initChartsFramework();
+                applyFilters();
+                
+                document.getElementById('login-password').value = '';
+            } else {
+                alert("❌ SAI MẬT KHẨU! Vui lòng kiểm tra lại hoặc liên hệ ADMIN.");
+            }
+        }
+
+        function handleLogout() {
+            activeUser = null;
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        // PHÂN QUYỀN GIAO DIỆN THEO USER
+        function initFormLayoutOnRole() {
+            const selectEl = document.getElementById('department-select');
+            const adminTabButton = document.getElementById('nav-admin-tab');
+            selectEl.innerHTML = '';
+
+            if (activeUser === "ADMIN") {
+                adminTabButton.classList.remove('hidden');
+                for (const [deptName, data] of Object.entries(MASTER_CONFIG)) {
+                    const opt = document.createElement('option');
+                    opt.value = deptName;
+                    opt.innerText = `${deptName} [${data.branch}]`;
+                    selectEl.appendChild(opt);
+                }
+                document.getElementById('checker').value = "ADMIN_RUN";
+            } else {
+                adminTabButton.classList.add('hidden');
+                const opt = document.createElement('option');
+                opt.value = activeUser;
+                opt.innerText = activeUser;
+                selectEl.appendChild(opt);
+                document.getElementById('checker').value = "NV_" + activeUser.replace(/\s+/g, '');
+            }
+
+            syncBranchLogic(selectEl.value);
+            refreshAdminTabTables();
+        }
+
+        function syncBranchLogic(value) {
+            document.getElementById('branch-display').value = MASTER_CONFIG[value] ? MASTER_CONFIG[value].branch : "";
+        }
+
+        // LÀM MỚI BẢNG ĐIỀU KHIỂN CỦA ADMIN
+        function refreshAdminTabTables() {
+            const pwdTarget = document.getElementById('pwd-target-user');
+            const quotaTarget = document.getElementById('quota-target-dept');
+            pwdTarget.innerHTML = '';
+            quotaTarget.innerHTML = '';
+            
+            const tableBody = document.getElementById('admin-accounts-table-body');
+            const quotaTableBody = document.getElementById('admin-quota-table-body');
+            tableBody.innerHTML = '';
+            quotaTableBody.innerHTML = '';
+
+            // 1. Danh sách đổi mật khẩu tài khoản
+            for (const [user, pwd] of Object.entries(userDatabase)) {
+                const opt = document.createElement('option');
+                opt.value = user;
+                opt.innerText = user;
+                pwdTarget.appendChild(opt);
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td class="p-2 font-sans font-medium text-slate-700">${user}</td><td class="p-2 text-blue-600 font-bold">${pwd}</td>`;
+                tableBody.appendChild(tr);
+            }
+
+            // 2. Danh sách bộ phận chọn định mức
+            for (const deptName of Object.keys(MASTER_CONFIG)) {
+                const opt = document.createElement('option');
+                opt.value = deptName;
+                opt.innerText = deptName;
+                quotaTarget.appendChild(opt);
+            }
+
+            // 3. Sắp xếp hiển thị bảng lịch sử giao khoán tháng
+            const sortedQuotaKeys = Object.keys(quotaDatabase).sort().reverse();
+            sortedQuotaKeys.forEach(key => {
+                const parts = key.split('_');
+                const month = parts[0];
+                const dept = parts[1];
+                const val = quotaDatabase[key];
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-500 font-mono font-bold">${month}</td>
+                    <td class="p-3 text-slate-800">${dept}</td>
+                    <td class="p-3 text-right font-mono font-bold text-red-600">${val.toLocaleString()} m³</td>
+                `;
+                quotaTableBody.appendChild(tr);
+            });
+        }
+
+        // ADMIN ĐIỀU CHỈNH GIAO KHOÁN THEO THÁNG
+        function handleUpdateQuota(e) {
+            e.preventDefault();
+            const monthTarget = document.getElementById('quota-month-input').value; 
+            const targetDept = document.getElementById('quota-target-dept').value;
+            const quotaValue = parseFloat(document.getElementById('quota-value-input').value);
+
+            if (!monthTarget) {
+                alert("Vui lòng chọn Tháng/Năm áp dụng!");
+                return;
+            }
+            if (isNaN(quotaValue) || quotaValue < 0) {
+                alert("Vui lòng nhập định mức sản lượng hợp lệ!");
+                return;
+            }
+
+            const storageKey = `${monthTarget}_${targetDept}`;
+            quotaDatabase[storageKey] = quotaValue;
+
+            alert(`🎯 THÀNH CÔNG: Đã áp dụng mức Giao khoán tháng [${monthTarget}] của [${targetDept}] là: ${quotaValue} m³`);
+            document.getElementById('quota-value-input').value = '';
+            refreshAdminTabTables();
+            applyFilters();
+        }
+
+        // THAY ĐỔI MẬT KHẨU TÀI KHOẢN
+        function handleChangePassword(e) {
+            e.preventDefault();
+            const target = document.getElementById('pwd-target-user').value;
+            const newPwd = document.getElementById('pwd-new-input').value;
+
+            if (!newPwd.trim()) {
+                alert("Mật khẩu không được để trống!");
+                return;
+            }
+
+            userDatabase[target] = newPwd;
+            alert(`🔒 THÀNH CÔNG: Đã thay đổi cấu hình bảo mật tài khoản [${target}].`);
+            document.getElementById('pwd-new-input').value = '';
+            refreshAdminTabTables();
+        }
+
+        // ĐIỀU HƯỚNG TAB GIAO DIỆN
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('#tab-menu-container button').forEach(btn => {
+                btn.className = "px-4 py-2.5 font-medium text-blue-200 hover:text-white cursor-pointer";
+            });
+
+            const currentNavBtn = document.getElementById('nav-' + tabId);
+            currentNavBtn.className = "px-4 py-2.5 font-medium border-b-2 border-yellow-400 text-yellow-400 cursor-pointer";
+
+            if (tabId === 'report-tab') {
+                checkDataSubmissionDeadline();
+                applyFilters();
+            }
+        }
+
+        // KIỂM TRA HẠN NỘP BÁO CÁO SAU 9 GIỜ SÁNG
+        function checkDataSubmissionDeadline() {
+            const alertZone = document.getElementById('deadline-alert-zone');
+            const listDisplay = document.getElementById('missing-departments-list');
+            
+            const now = new Date();
+            const currentHour = now.getHours();
+            const todayStr = now.toISOString().split('T')[0];
+
+            if (currentHour >= 9) {
+                let submittedDeptsToday = [];
+                globalLogs.forEach(log => {
+                    if (log.date === todayStr) {
+                        submittedDeptsToday.push(log.dept);
+                    }
+                });
+
+                let missingDepts = CONTROLLING_DEPARTMENTS.filter(dept => !submittedDeptsToday.includes(dept));
+
+                if (missingDepts.length > 0) {
+                    alertZone.classList.remove('hidden');
+                    listDisplay.innerHTML = `Hôm nay (Ngày ${todayStr.split('-').reverse().join('/')}), hệ thống ghi nhận các bộ phận sau <span class="font-bold underline text-red-700">CHƯA báo cáo sản lượng</span>: <strong>${missingDepts.join(', ')}</strong>.`;
+                } else {
+                    alertZone.classList.add('hidden');
+                }
+            } else {
+                alertZone.classList.add('hidden');
+            }
+        }
+
+        // LƯU DỮ LIỆU ĐỒNG BỘ GOOGLE DRIVE
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const deptVal = document.getElementById('department-select').value;
+            const meterInput = document.getElementById('meter-index').value;
+            
+            const newRow = {
+                date: document.getElementById('production-date').value,
+                dept: deptVal,
+                branch: MASTER_CONFIG[deptVal].branch,
+                usage: parseFloat(document.getElementById('water-usage').value),
+                index: meterInput ? parseFloat(meterInput) : 0.00,
+                checkTime: document.getElementById('check-time').value,
+                checker: document.getElementById('checker').value,
+                notes: document.getElementById('notes').value
+            };
+
+            const GOOGLE_DRIVE_API = "https://script.google.com/macros/s/AKfycbzD-9amorn49CaFqQWPy81WlD_aIEi8VX8oL_t3d7hxUQkfFZ2uA2UvVq7-_Be0hsVLMg/exec";
+
+            fetch(GOOGLE_DRIVE_API, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newRow)
+            })
+            .then(() => {
+                globalLogs.push({id: Date.now(), ...newRow});
+                alert(`✅ THÀNH CÔNG: Sản lượng nước của [${newRow.dept}] đã được ghi nhận trực tiếp.`);
+                
+                document.getElementById('water-usage').value = '';
+                document.getElementById('meter-index').value = '';
+                document.getElementById('notes').value = '';
+                applyFilters();
+            })
+            .catch(err => alert("❌ LỖI ĐỒNG BỘ: Không thể truyền dữ liệu. Vui lòng kiểm tra lại mạng internet."));
+        }
+
+        // XÓA DỮ LIỆU (CHỈ DÀNH CHO ADMIN)
+        function deleteRowItem(id) {
+            if (activeUser !== "ADMIN") {
+                alert("⛔ TỪ CHỐI TRUY CẬP: Tính năng xóa bản ghi lưu trữ thuộc thẩm quyền của tài khoản ADMIN.");
+                return;
+            }
+
+            if (confirm("⚠️ XÁC NHẬN: Bạn muốn xóa vĩnh viễn bản ghi sản lượng nước này?")) {
+                globalLogs = globalLogs.filter(el => el.id !== id);
+                applyFilters();
+            }
+        }
+
+        // BỘ LỌC DỮ LIỆU BÁO CÁO & BIỂU ĐỒ
+        function applyFilters() {
+            const start = document.getElementById('filter-start-date').value;
+            const end = document.getElementById('filter-end-date').value;
+            const branchFilter = document.getElementById('filter-branch').value;
+
+            let filtered = globalLogs.filter(item => {
+                const matchStart = start ? item.date >= start : true;
+                const matchEnd = end ? item.date <= end : true;
+                const matchBranch = branchFilter !== 'ALL' ? item.branch === branchFilter : true;
+                const matchPermission = (activeUser === "ADMIN") ? true : (item.dept === activeUser);
+
+                return matchStart && matchEnd && matchBranch && matchPermission;
+            });
+
+            renderTableFramework(filtered);
+            updateChartsFramework(filtered, start || end || new Date().toISOString().split('T')[0]);
+        }
+
+        // XUẤT BẢNG THỐNG KÊ CHI TIẾT RA MÀN HÌNH
+        function renderTableFramework(data) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-400 bg-gray-50">Không có dữ liệu phù hợp với thời gian bộ lọc hiện tại.</td></tr>`;
+                document.getElementById('total-summary').innerText = `Tổng thực tế: 0 m³`;
+                return;
+            }
+
+            data.forEach(item => {
+                total += item.usage;
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 border-b border-gray-100 transition text-slate-700";
+                
+                let bColor = "bg-gray-100 text-gray-700";
+                if(item.branch === "Nước cấp cho PXSX 1") bColor = "bg-teal-50 text-teal-700 border border-teal-200";
+                if(item.branch === "Nước cấp cho PXSX 2") bColor = "bg-indigo-50 text-indigo-700 border border-indigo-200";
+                if(item.branch === "Nước mặt khai thác") bColor = "bg-blue-100 text-blue-800 border border-blue-200 font-bold";
+
+                // Tìm số giao khoán định mức của bộ phận trong tháng
+                const dataMonth = item.date.substring(0,7); 
+                const quotaKey = `${dataMonth}_${item.dept}`;
+                const monthlyQuotaVal = quotaDatabase[quotaKey] ? `${quotaDatabase[quotaKey].toLocaleString()} m³` : `<span class="text-gray-400 font-normal">Chưa giao</span>`;
+                
+                // Chuẩn bị chuỗi chỉ số đồng hồ (nếu trống/bằng 0 thì hiển thị dấu gạch ngang)
+                const meterDisplay = item.index > 0 ? item.index.toFixed(2) : '-';
+
+                tr.innerHTML = `
+                    <td class="p-3 font-medium">${item.date.split('-').reverse().join('/')}</td>
+                    <td class="p-3 font-semibold">${item.dept}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded text-[11px] ${bColor}">${item.branch}</span></td>
+                    <td class="p-3 text-right font-mono font-bold text-blue-800 bg-blue-50/50">${item.usage.toFixed(2)}</td>
+                    <td class="p-3 text-right font-mono font-semibold text-red-600">${monthlyQuotaVal}</td>
+                    <td class="p-3 text-right font-mono text-gray-500">${meterDisplay}</td>
+                    <td class="p-3 text-gray-500 font-medium">${item.checker}</td>
+                    <td class="p-3 italic text-gray-400 max-w-[120px] truncate" title="${item.notes}">${item.notes || '-'}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="deleteRowItem(${item.id})" class="${activeUser === 'ADMIN' ? 'text-red-500 hover:text-red-700 cursor-pointer' : 'text-gray-300 cursor-not-allowed'} font-medium">
+                            🗑️
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('total-summary').innerText = `Tổng thực tế tiêu thụ: ${total.toFixed(2)} m³`;
+        }
+
+        // KHỞI TẠO BIỂU ĐỒ CHART.JS
+        function initChartsFramework() {
+            if(chartObjDate) chartObjDate.destroy();
+            if(chartObjDept) chartObjDept.destroy();
+
+            // Biểu đồ diễn tiến thời gian (Line)
+            chartObjDate = new Chart(document.getElementById('chart-date'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ data: [], borderColor: '#1d4ed8', backgroundColor: 'rgba(29, 78, 216, 0.05)', fill: true, tension: 0.1 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // Biểu đồ đối chiếu cột đôi: Thực tế tiêu thụ và Hạn mức Giao khoán theo tháng
+            chartObjDept = new Chart(document.getElementById('chart-dept'), {
+                type: 'bar',
+                data: { 
+                    labels: [], 
+                    datasets: [
+                        { label: 'Thực tế tiêu dùng (m³)', backgroundColor: '#1d4ed8', data: [] },
+                        { label: 'Định mức Giao khoán (m³)', backgroundColor: '#ef4444', data: [] }
+                    ] 
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // CẬP NHẬT DỮ LIỆU ĐỘNG CHO BIỂU ĐỒ
+        function updateChartsFramework(data, referenceDate) {
+            let byDate = {}; 
+            let byDeptReal = {};
+
+            data.forEach(item => {
+                const dFormated = item.date.split('-').reverse().slice(0,2).join('/');
+                byDate[dFormated] = (byDate[dFormated] || 0) + item.usage;
+                byDeptReal[item.dept] = (byDeptReal[item.dept] || 0) + item.usage;
+            });
+
+            // 1. Cập nhật biểu đồ đường theo ngày
+            chartObjDate.data.labels = Object.keys(byDate);
+            chartObjDate.data.datasets[0].data = Object.values(byDate);
+            chartObjDate.update();
+
+            // 2. Xác định tháng lọc hiện tại để đối chiếu chính xác số giao khoán tháng đó
+            const filterMonthStr = referenceDate.substring(0,7); 
+            const targetDepts = Object.keys(byDeptReal);
+            let quotaValuesForChart = [];
+            
+            targetDepts.forEach(dept => {
+                const searchKey = `${filterMonthStr}_${dept}`;
+                quotaValuesForChart.push(quotaDatabase[searchKey] || 0);
+            });
+
+            chartObjDept.data.labels = targetDepts;
+            chartObjDept.data.datasets[0].data = Object.values(byDeptReal); // Cột thực tế (Xanh)
+            chartObjDept.data.datasets[1].data = quotaValuesForChart;        // Cột giao khoán (Đỏ)
+            chartObjDept.update();
+        }
+
+        // XUẤT FILE BÁO CÁO CSV EXCEL
+        function exportCSV() {
+            let csv = "\uFEFF";
+            csv += "Ngày,Hộ bộ phận,Nhánh phân phối,Sản lượng thực tế (m³),Định mức giao khoán tháng (m³),Chỉ số đồng hồ tham khảo,Thời gian chốt,Người chốt,Ghi chú\n";
+            
+            globalLogs.forEach(item => {
+                if (activeUser === "ADMIN" || item.dept === activeUser) {
+                    const dataMonth = item.date.substring(0,7);
+                    const quotaKey = `${dataMonth}_${item.dept}`;
+                    const qVal = quotaDatabase[quotaKey] || 0;
+
+                    csv += `${item.date},${item.dept},${item.branch},${item.usage},${qVal},${item.index},${item.checkTime},${item.checker},${item.notes}\n`;
+                }
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `VGC_Water_Sản_Lượng_${activeUser}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // KHỞI TẠO THỜI GIAN MẶC ĐỊNH
+        window.onload = () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('production-date').value = today;
+            document.getElementById('filter-start-date').value = today.substring(0,8) + "01"; // Mặc định từ ngày 1 của tháng
+            document.getElementById('filter-end-date').value = today;
+            document.getElementById('check-time').value = new Date().toISOString().slice(0,16);
+            document.getElementById('quota-month-input').value = today.substring(0,7); // Cài đặt tháng giao khoán mặc định
+        };
+    </script>
+</body>
+</html>
